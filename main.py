@@ -7,8 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from routers import public_routers, secured_routers
 from core.logging import setup_logging, get_logger
 from core.security import require_api_key
-from core.exception_handlers import ups_api_exception_handler, usps_api_exception_handler
-from core.exceptions import UPSAPIError, USPSAPIError
+from core.exception_handlers import ups_api_exception_handler, usps_api_exception_handler, fedex_api_exception_handler
+from core.exceptions import UPSAPIError, USPSAPIError, FedexAPIError
 
 setup_logging()
 logger = get_logger(__name__)
@@ -36,3 +36,4 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 # Exception handlers
 app.add_exception_handler(UPSAPIError, ups_api_exception_handler)
 app.add_exception_handler(USPSAPIError, usps_api_exception_handler)
+app.add_exception_handler(FedexAPIError, fedex_api_exception_handler)
