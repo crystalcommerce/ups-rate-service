@@ -5,6 +5,7 @@ from typing import Dict, Any
 
 from auth.fedex_oauth import FedexOauth
 from core.config import settings
+from core.exceptions import FedexAPIError
 from core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -41,6 +42,8 @@ class FedexService:
       logger.info(f"FedEx Rate request {request_id} completed in {processing_time:.2f}ms")
       return result
 
+    except FedexAPIError:
+      raise
     except Exception as e:
       processing_time = (time.time() - start_time) * 1000
       logger.error(f"FedEx Rate request {request_id} failed after {processing_time:.2f}ms: {str(e)}")
@@ -75,12 +78,11 @@ class FedexService:
           time.sleep(2 ** attempt)
           continue
 
-        logger.error(f"FedEx API error: {response.status_code} - {response.text}")
-        raise Exception({
-          "status_code": response.status_code,
-          "response": response.json()
-        })
+        # A refusal is not retried; FedexAPIError is re-raised past the RequestException handler.
+        raise FedexAPIError(response.status_code, self._error_list(response))
 
+      except FedexAPIError:
+        raise
       except requests.exceptions.RequestException as e:
         attempt += 1
         logger.warning(f"Request exception on attempt {attempt} for {request_id}: {str(e)}")
@@ -88,3 +90,12 @@ class FedexService:
 
     logger.error(f"FedEx API failed after {retries} attempts for request {request_id}")
     raise Exception("FedEx API failed after retries")
+
+  @staticmethod
+  def _error_list(response) -> list:
+    try:
+      body = response.json()
+    except ValueError:
+      return []
+    errors = body.get("errors") if isinstance(body, dict) else None
+    return errors if isinstance(errors, list) else []

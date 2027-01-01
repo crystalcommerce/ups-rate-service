@@ -4,6 +4,7 @@ from typing import Dict, Any
 
 from fastapi import APIRouter, HTTPException, status
 
+from core.exceptions import FedexAPIError
 from services.fedex_service import FedexService
 from core.logging import get_logger
 
@@ -42,6 +43,9 @@ def get_fedex_rates(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     return result
 
+  except FedexAPIError:
+    # Handled by the app-level handler, which returns the same 4xx.
+    raise
   except ValueError as e:
     processing_time = (time.time() - start_time) * 1000
     logger.error(f"FedEx Rate request {request_id} validation failed after {processing_time:.2f}ms: {str(e)}")
